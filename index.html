@@ -1,0 +1,930 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Notes Organizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+  :root{
+    --paper:#f1f1ee; --surface:#fbfbf9; --surface-2:#e9e9e4; --sunken:#e4e4de;
+    --ink:#15181c; --ink-2:#464d58; --muted:#79808d;
+    --rule:#d9d9d2; --rule-soft:#e6e6e0;
+    --accent:#3a45a0; --accent-soft:#e5e7f6; --accent-ink:#2b3480;
+    --flag:#9d3524; --flag-soft:#f6e7e3;
+    --warn:#8a6414; --warn-soft:#f8f0dc;
+    --good:#2b6349; --good-soft:#e3f0e9;
+    --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --serif:"Spectral",Georgia,"Times New Roman",serif;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#131519; --surface:#1b1e23; --surface-2:#22262c; --sunken:#0e1013;
+      --ink:#e9e9e4; --ink-2:#b4bac4; --muted:#878e9a;
+      --rule:#2e323a; --rule-soft:#262a31;
+      --accent:#98a1ef; --accent-soft:#232842; --accent-ink:#b3baf5;
+      --flag:#e89684; --flag-soft:#2f1e1a;
+      --warn:#e3c473; --warn-soft:#2c2617;
+      --good:#6fc79b; --good-soft:#16281f;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#131519; --surface:#1b1e23; --surface-2:#22262c; --sunken:#0e1013;
+    --ink:#e9e9e4; --ink-2:#b4bac4; --muted:#878e9a;
+    --rule:#2e323a; --rule-soft:#262a31;
+    --accent:#98a1ef; --accent-soft:#232842; --accent-ink:#b3baf5;
+    --flag:#e89684; --flag-soft:#2f1e1a;
+    --warn:#e3c473; --warn-soft:#2c2617;
+    --good:#6fc79b; --good-soft:#16281f;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:15px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit; cursor:pointer}
+  ::selection{background:var(--accent-soft)}
+
+  /* ---------- top bar ---------- */
+  .bar{
+    position:sticky; top:env(safe-area-inset-top, 0px); z-index:30;
+    background:var(--paper); border-bottom:1px solid var(--rule);
+  }
+  .bar-in{
+    max-width:1320px; margin:0 auto; padding-block:11px; padding-inline:18px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .logo{
+    font-family:var(--mono); font-size:.74rem; font-weight:600;
+    letter-spacing:.13em; text-transform:uppercase; white-space:nowrap;
+  }
+  .logo em{color:var(--accent); font-style:normal}
+  .bar .spacer{margin-left:auto}
+  .btn{
+    border:1px solid var(--rule); background:var(--surface); color:var(--ink);
+    border-radius:6px; padding:7px 13px; font-size:.86rem; font-weight:500;
+  }
+  .btn:hover{border-color:var(--muted)}
+  .btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.primary:disabled{opacity:.5; cursor:not-allowed; filter:none}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:var(--flag); border-color:var(--rule)}
+  .btn.danger:hover{border-color:var(--flag)}
+
+  /* ---------- shell ---------- */
+  .shell{
+    max-width:1320px; margin:0 auto; padding-inline:18px;
+    padding-block:22px 90px;
+    display:grid; grid-template-columns:238px minmax(0,1fr); gap:26px;
+    align-items:start;
+  }
+  @media (max-width:980px){
+    .shell{grid-template-columns:minmax(0,1fr); gap:18px}
+  }
+
+  /* ---------- library ---------- */
+  .library{position:sticky; top:calc(env(safe-area-inset-top, 0px) + 68px)}
+  @media (max-width:980px){ .library{position:static} }
+  .libhead{
+    display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+    margin-bottom:10px;
+  }
+  .libhead h2{
+    font-family:var(--mono); font-size:.68rem; font-weight:600;
+    letter-spacing:.13em; text-transform:uppercase; color:var(--muted); margin:0;
+  }
+  .count{font-family:var(--mono); font-size:.7rem; color:var(--muted)}
+  .liblist{display:grid; gap:5px; max-height:min(58vh,520px); overflow-y:auto}
+  @media (max-width:980px){ .liblist{max-height:240px} }
+  .libitem{
+    display:grid; gap:2px; width:100%; text-align:left;
+    background:transparent; border:1px solid transparent; border-radius:6px;
+    padding:8px 10px; color:var(--ink);
+  }
+  .libitem:hover{background:var(--surface); border-color:var(--rule)}
+  .libitem[aria-current="true"]{background:var(--accent-soft); border-color:var(--accent)}
+  .libitem .t{font-size:.86rem; font-weight:500; line-height:1.35}
+  .libitem .s{font-family:var(--mono); font-size:.68rem; color:var(--muted)}
+  .libempty{
+    font-size:.82rem; color:var(--muted); background:var(--surface);
+    border:1px dashed var(--rule); border-radius:6px; padding:12px 13px;
+  }
+
+  /* ---------- panes ---------- */
+  .pane{display:grid; gap:18px}
+  .card{background:var(--surface); border:1px solid var(--rule); border-radius:8px}
+  .card > .chead{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:11px 16px; border-bottom:1px solid var(--rule); background:var(--surface-2);
+    border-radius:8px 8px 0 0;
+  }
+  .chead h3{
+    font-family:var(--mono); font-size:.68rem; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0;
+  }
+  .chead .hint{font-size:.78rem; color:var(--muted); margin-left:auto}
+  .cbody{padding:16px}
+
+  label{
+    display:block; font-size:.74rem; font-weight:600; letter-spacing:.04em;
+    text-transform:uppercase; color:var(--muted); margin-bottom:5px;
+  }
+  .field + .field{margin-top:14px}
+  input[type=text], textarea, select{
+    width:100%; background:var(--paper); color:var(--ink);
+    border:1px solid var(--rule); border-radius:6px; padding:9px 11px;
+    font:inherit; font-size:.9rem;
+  }
+  textarea{resize:vertical}
+  #raw{min-height:200px; font-family:var(--mono); font-size:.82rem; line-height:1.6}
+  #goals{min-height:52px}
+  input:focus, textarea:focus, select:focus{
+    outline:2px solid var(--accent); outline-offset:1px; border-color:transparent;
+  }
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media (max-width:560px){ .two{grid-template-columns:1fr} }
+  .sublabel{font-size:.76rem; color:var(--muted); margin:5px 0 0; text-transform:none; letter-spacing:0; font-weight:400}
+  .seg-toggle{display:flex; gap:0; border:1px solid var(--rule); border-radius:6px; overflow:hidden; width:fit-content; max-width:100%}
+  .seg-toggle button{
+    background:var(--paper); border:0; padding:8px 15px; font-size:.86rem; color:var(--ink-2);
+  }
+  .seg-toggle button + button{border-left:1px solid var(--rule)}
+  .seg-toggle button[aria-pressed="true"]{background:var(--accent); color:#fff; font-weight:500}
+  .actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:18px}
+  .charnote{font-family:var(--mono); font-size:.72rem; color:var(--muted); margin-left:auto}
+
+  /* ---------- status ---------- */
+  .status{
+    display:flex; align-items:center; gap:11px; flex-wrap:wrap;
+    padding:13px 16px; border-radius:8px; border:1px solid var(--rule);
+    background:var(--surface); font-size:.88rem;
+  }
+  .status.think{border-color:var(--accent); background:var(--accent-soft); color:var(--accent-ink)}
+  .status.bad{border-color:var(--flag); background:var(--flag-soft); color:var(--flag)}
+  .dot{
+    width:8px; height:8px; border-radius:50%; background:currentColor; flex:none;
+    animation:pulse 1.25s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+  @media (prefers-reduced-motion: reduce){ .dot{animation:none; opacity:.8} }
+  .elapsed{font-family:var(--mono); font-size:.76rem; opacity:.75; margin-left:auto}
+
+  /* ---------- note output ---------- */
+  .notehead{padding:20px 22px 0}
+  .notehead .eyebrow{
+    font-family:var(--mono); font-size:.68rem; font-weight:600; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 8px;
+  }
+  .notehead h2{
+    font-family:var(--serif); font-size:clamp(1.4rem,3.4vw,1.85rem); font-weight:600;
+    line-height:1.2; margin:0 0 8px; text-wrap:balance;
+  }
+  .notemeta{
+    display:flex; flex-wrap:wrap; gap:6px 18px; font-family:var(--mono);
+    font-size:.72rem; color:var(--muted); padding-bottom:18px;
+    border-bottom:1px solid var(--rule-soft);
+  }
+  .sec{padding:20px 22px; border-bottom:1px solid var(--rule-soft)}
+  .sec:last-child{border-bottom:0}
+  .sec > h4{
+    font-family:var(--mono); font-size:.68rem; font-weight:600; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--muted); margin:0 0 4px;
+  }
+  .sec > .secnote{font-size:.8rem; color:var(--muted); margin:0 0 16px; max-width:64ch}
+
+  .claim{padding-bottom:20px; margin-bottom:20px; border-bottom:1px dashed var(--rule)}
+  .claim:last-child{padding-bottom:0; margin-bottom:0; border-bottom:0}
+  .claim .ctag{font-family:var(--mono); font-size:.66rem; font-weight:600; letter-spacing:.1em; color:var(--accent)}
+  .claim .ctext{font-family:var(--serif); font-size:1.12rem; line-height:1.45; margin:5px 0 0; color:var(--ink)}
+  .claim ul.sup{margin:10px 0 0; padding-left:19px}
+  .claim ul.sup li{font-size:.9rem; color:var(--ink-2); margin-bottom:4px}
+
+  .concept{
+    margin-top:12px; padding:13px 15px; background:var(--paper);
+    border:1px solid var(--rule); border-radius:7px;
+  }
+  .concept .top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .concept .lbl{font-family:var(--mono); font-size:.88rem; font-weight:600}
+  .chip{
+    font-family:var(--mono); font-size:.63rem; font-weight:600; letter-spacing:.09em;
+    text-transform:uppercase; padding:3px 6px; border-radius:4px; white-space:nowrap;
+  }
+  .chip.kind{background:var(--surface-2); color:var(--muted)}
+  .chip.undef{background:var(--flag-soft); color:var(--flag)}
+  .chip.def{background:var(--good-soft); color:var(--good)}
+  .concept p{margin:8px 0 0; font-size:.91rem; color:var(--ink-2)}
+
+  .link{
+    margin-top:10px; padding:11px 14px; border:1px dashed var(--accent);
+    background:var(--accent-soft); border-radius:7px;
+  }
+  .link .rel{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:.82rem; font-weight:600; color:var(--accent-ink);
+  }
+  .link .arrow{font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; opacity:.8}
+  .link .basis{font-size:.85rem; color:var(--ink-2); margin:6px 0 0}
+  .link .check{
+    font-size:.76rem; color:var(--muted); margin:7px 0 0; font-style:italic;
+  }
+
+  blockquote.q{
+    margin:0 0 14px; padding:12px 16px; background:var(--paper);
+    border-left:3px solid var(--accent); border-radius:0 7px 7px 0;
+    font-family:var(--serif); font-size:1rem; line-height:1.5;
+  }
+  blockquote.q:last-child{margin-bottom:0}
+  blockquote.q .apa{
+    display:block; margin-top:9px; font-family:var(--mono); font-size:.74rem;
+    font-style:normal; color:var(--muted);
+  }
+
+  .gap{
+    padding:12px 15px; border-left:3px solid var(--flag); background:var(--flag-soft);
+    border-radius:0 7px 7px 0; margin-bottom:10px;
+  }
+  .gap:last-child{margin-bottom:0}
+  .gap .lbl{font-family:var(--mono); font-size:.86rem; font-weight:600; color:var(--ink)}
+  .gap p{margin:5px 0 0; font-size:.87rem; color:var(--ink-2)}
+
+  ul.plain{margin:0; padding-left:19px}
+  ul.plain li{font-size:.91rem; color:var(--ink-2); margin-bottom:7px}
+  ul.plain li:last-child{margin-bottom:0}
+
+  .segrow{
+    display:grid; grid-template-columns:auto minmax(0,1fr); gap:11px;
+    padding:10px 0; border-bottom:1px solid var(--rule-soft); align-items:start;
+  }
+  .segrow:last-child{border-bottom:0}
+  .tierchip{
+    font-family:var(--mono); font-size:.66rem; font-weight:600; letter-spacing:.06em;
+    padding:3px 6px; border-radius:4px; white-space:nowrap; margin-top:2px;
+  }
+  .tierchip.A{background:var(--good-soft); color:var(--good)}
+  .tierchip.B{background:var(--warn-soft); color:var(--warn)}
+  .tierchip.C{background:var(--surface-2); color:var(--muted)}
+  .segrow .st{font-size:.89rem; color:var(--ink)}
+  .segrow.C .st{color:var(--muted)}
+  .segrow .sr{font-size:.79rem; color:var(--muted); margin-top:3px}
+
+  details.fold > summary{
+    cursor:pointer; font-family:var(--mono); font-size:.68rem; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+    list-style:none; display:flex; align-items:center; gap:8px;
+  }
+  details.fold > summary::-webkit-details-marker{display:none}
+  details.fold > summary::after{content:"▸"; font-size:.7rem; transition:transform .15s}
+  details.fold[open] > summary::after{transform:rotate(90deg)}
+  details.fold > summary:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:3px}
+
+  .banner{
+    display:flex; align-items:flex-start; gap:11px; padding:12px 15px;
+    border-radius:7px; font-size:.86rem; margin-bottom:16px;
+  }
+  .banner.example{background:var(--warn-soft); color:var(--warn); border:1px solid var(--warn)}
+  .banner.info{background:var(--surface); color:var(--ink-2); border:1px solid var(--rule)}
+  .banner b{font-weight:600}
+
+  .empty-main{
+    text-align:center; padding:52px 24px; color:var(--muted);
+  }
+  .empty-main h2{font-family:var(--serif); font-size:1.4rem; color:var(--ink); margin:0 0 8px; font-weight:600}
+  .empty-main p{margin:0 auto; max-width:46ch; font-size:.92rem}
+
+  [hidden]{display:none !important}
+</style>
+
+<div class="bar">
+  <div class="bar-in">
+    <span class="logo">Notes <em>Organizer</em></span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="btnNew" type="button">New note</button>
+    <button class="btn ghost danger" id="btnDelete" type="button" hidden>Delete</button>
+  </div>
+</div>
+
+<div class="shell">
+
+  <aside class="library">
+    <div class="libhead">
+      <h2>Library</h2>
+      <span class="count" id="libCount"></span>
+    </div>
+    <div class="liblist" id="libList"></div>
+    <div class="libempty" id="libEmpty">Nothing saved yet. Notes you organise are kept here, privately, and stay across sessions.</div>
+  </aside>
+
+  <main class="pane">
+
+    <div class="card" id="inputCard">
+      <div class="chead">
+        <h3>Raw notes</h3>
+        <span class="hint">Claude reads these — relevance is judged by meaning, not keywords</span>
+      </div>
+      <div class="cbody">
+        <div class="field">
+          <label for="goals">What this note is for</label>
+          <textarea id="goals" placeholder="essay comparing rule-based and consequence-based ethics"></textarea>
+          <p class="sublabel">Relevance is judged against this first. Be specific — it is the single biggest lever on what gets kept.</p>
+        </div>
+
+        <div class="field two">
+          <div>
+            <label for="subject">Subject</label>
+            <input type="text" id="subject" placeholder="philosophy — ethics">
+          </div>
+          <div>
+            <label for="stype">Source</label>
+            <div class="seg-toggle" role="group" aria-label="Source type">
+              <button type="button" id="tLecture" aria-pressed="true">Lecture</button>
+              <button type="button" id="tBook" aria-pressed="false">Book extract</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="raw">The notes</label>
+          <textarea id="raw" spellcheck="false" placeholder="Paste them exactly as you wrote them — mess included. Nothing is deleted; low-relevance material is demoted, never dropped."></textarea>
+        </div>
+
+        <details class="fold" style="margin-top:14px">
+          <summary>Citation — for quotable material</summary>
+          <div class="field two" style="margin-top:12px">
+            <div><label for="cAuthor">Author</label><input type="text" id="cAuthor" placeholder="Vermeer, J."></div>
+            <div><label for="cYear">Year</label><input type="text" id="cYear" placeholder="2026"></div>
+          </div>
+          <div class="field two">
+            <div><label for="cTitle">Title / source</label><input type="text" id="cTitle" placeholder="Lecture 4: Consequences and Rules"></div>
+            <div><label for="cPage">Page</label><input type="text" id="cPage" placeholder="41"></div>
+          </div>
+        </details>
+
+        <div class="actions">
+          <button class="btn primary" id="btnRun" type="button">Organise notes</button>
+          <button class="btn" id="btnStop" type="button" hidden>Stop</button>
+          <button class="btn ghost" id="btnSample" type="button">Load the example</button>
+          <span class="charnote" id="charNote"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="status" id="status" hidden></div>
+
+    <div id="result"></div>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;");
+  };
+
+  var MAX_NOTE_CHARS = 18000;
+
+  /* ---------------- example (marked as an example, never passed off as the user's) ---------------- */
+
+  var EXAMPLE_INPUT = {
+    goals: "essay comparing rule-based and consequence-based ethics",
+    subject: "philosophy — ethics",
+    sourceType: "lecture",
+    citation: { author:"Vermeer, J.", year:"2026", title:"Lecture 4: Consequences and Rules", page:"" },
+    raw: "ok so utilitarianism — Bentham, greatest happiness. Mill later refines it, higher vs lower pleasures. the classic objection is that it permits horrible acts if the sums work out (transplant surgeon example). room was cold. Kant is the contrast — categorical imperative, act only on maxims you could will universal. duty not consequences. deontology vs consequentialism is THE divide. Mill quote: 'actions are right in proportion as they tend to promote happiness'. exam in week 7?? the lecturer mentioned Amsterdam a lot, he commutes. also Rawls came up briefly, veil of ignorance, but he said not examinable."
+  };
+
+  var EXAMPLE_RESULT = {
+    title: "Consequentialism and deontology — the central divide",
+    claims: [
+      { claim: "Utilitarianism judges an action by the happiness it produces.",
+        support: ["Bentham's formulation: the greatest happiness.",
+                  "Mill later refines it by distinguishing higher from lower pleasures."] },
+      { claim: "The standard objection is that utilitarianism permits appalling acts whenever the sums come out right.",
+        support: ["The transplant surgeon example was given as the illustration."] },
+      { claim: "Kant is the contrast: an action is judged by the maxim behind it, not by its consequences.",
+        support: ["The categorical imperative — act only on maxims you could will to be universal.",
+                  "Duty, not consequences."] },
+      { claim: "Deontology against consequentialism is the organising divide of the topic.",
+        support: [] }
+    ],
+    concepts: [
+      { label:"utilitarianism", kind:"term", definedInSource:true,
+        explanation:"The view that an action is right in proportion to the happiness it produces. The notes give Bentham's version — maximise the greatest happiness — and note Mill's later refinement." },
+      { label:"Bentham", kind:"thinker", definedInSource:false,
+        explanation:"Named as the origin of the 'greatest happiness' formulation. The notes say nothing else about him: you would need the reading for his actual argument." },
+      { label:"Mill", kind:"thinker", definedInSource:true,
+        explanation:"Refines Bentham by ranking pleasures — some are higher in kind, not merely greater in quantity. The quoted line is his statement of the principle itself." },
+      { label:"Kant", kind:"thinker", definedInSource:true,
+        explanation:"Presented as the opposing position: rightness comes from the maxim you act on, tested by whether you could will it universal. Consequences do not enter the judgement." },
+      { label:"deontology", kind:"term", definedInSource:false,
+        explanation:"Used as the label for Kant's side of the divide. The notes never define the word itself — they define Kant's position and then name it." },
+      { label:"consequentialism", kind:"term", definedInSource:false,
+        explanation:"Used as the label for the utilitarian side. As with deontology, the position is described but the term is never defined." },
+      { label:"Rawls", kind:"thinker", definedInSource:false,
+        explanation:"Raised in passing with 'veil of ignorance', and flagged as not examinable. Kept here because a named thinker is never dropped on the strength of a logistics remark — the remark may be wrong, or the essay may want him." }
+    ],
+    links: [
+      { from:"Mill", to:"Bentham", relation:"refines",
+        basis:"The notes say Mill 'later refines it', distinguishing higher from lower pleasures." },
+      { from:"Kant", to:"consequentialism", relation:"opposes",
+        basis:"Kant is introduced explicitly as 'the contrast', and duty is set against consequences." },
+      { from:"transplant surgeon example", to:"utilitarianism", relation:"example-of",
+        basis:"It is given as the case where the sums work out but the act is monstrous." },
+      { from:"Mill", to:"consequentialism", relation:"supports",
+        basis:"The quoted principle ties rightness directly to promoting happiness." }
+    ],
+    quotes: [
+      { text:"actions are right in proportion as they tend to promote happiness",
+        apa:"Vermeer, J. (2026). Lecture 4: Consequences and Rules. (Vermeer, 2026)" }
+    ],
+    gaps: [
+      { label:"deontology", whatNotesSay:"Used as a label in 'deontology vs consequentialism is THE divide', never defined." },
+      { label:"consequentialism", whatNotesSay:"Same — named as one side of the divide, never defined." },
+      { label:"Bentham", whatNotesSay:"Named once, with 'greatest happiness'. No argument, no context." },
+      { label:"veil of ignorance", whatNotesSay:"Mentioned with Rawls and nothing more." }
+    ],
+    openQuestions: [
+      "Is the transplant surgeon objection fatal to utilitarianism, or does rule utilitarianism answer it? The notes raise the objection and stop.",
+      "Is Rawls genuinely off the syllabus, or was that remark about one lecture only?"
+    ],
+    segments: [
+      { text:"ok so utilitarianism — Bentham, greatest happiness.", tier:"A", reason:"States the position the essay compares, and names its originator." },
+      { text:"Mill later refines it, higher vs lower pleasures.", tier:"A", reason:"A named development of the same position — directly on the learning goal." },
+      { text:"the classic objection is that it permits horrible acts if the sums work out (transplant surgeon example).", tier:"A", reason:"The standard objection plus its illustration; essay material." },
+      { text:"room was cold.", tier:"C", reason:"Personal aside with no bearing on the subject. Demoted, not deleted." },
+      { text:"Kant is the contrast — categorical imperative, act only on maxims you could will universal.", tier:"A", reason:"The opposing position, stated with its test." },
+      { text:"duty not consequences.", tier:"B", reason:"Compresses the contrast into four words — useful, but it depends on the sentence above." },
+      { text:"deontology vs consequentialism is THE divide.", tier:"A", reason:"Names the organising distinction the essay is about." },
+      { text:"Mill quote: 'actions are right in proportion as they tend to promote happiness'.", tier:"A", reason:"Verbatim and quotable, with a citation available." },
+      { text:"exam in week 7??", tier:"C", reason:"Course logistics. Worth keeping visible — it is a date you wrote down for a reason." },
+      { text:"the lecturer mentioned Amsterdam a lot, he commutes.", tier:"C", reason:"About the lecturer, not the subject. Amsterdam is not a concept here." },
+      { text:"also Rawls came up briefly, veil of ignorance, but he said not examinable.", tier:"B", reason:"Names a philosopher and a concept. Kept despite the 'not examinable' remark — content outranks a logistics aside." }
+    ]
+  };
+
+  /* ---------------- state ---------------- */
+
+  var state = {
+    sourceType: "lecture",
+    current: null,      // {id, title, input, result} or null
+    showingExample: false,
+    notes: [],          // library rows
+    db: null, uid: null, sample: null,
+    ctl: null, timer: null, t0: 0
+  };
+
+  /* ---------------- form <-> state ---------------- */
+
+  function setSource(t){
+    state.sourceType = t;
+    $("tLecture").setAttribute("aria-pressed", String(t === "lecture"));
+    $("tBook").setAttribute("aria-pressed", String(t === "book"));
+  }
+
+  function readForm(){
+    return {
+      goals: $("goals").value.trim(),
+      subject: $("subject").value.trim(),
+      sourceType: state.sourceType,
+      raw: $("raw").value.trim(),
+      citation: {
+        author: $("cAuthor").value.trim(), year: $("cYear").value.trim(),
+        title: $("cTitle").value.trim(), page: $("cPage").value.trim()
+      }
+    };
+  }
+
+  function fillForm(inp){
+    $("goals").value = inp.goals || "";
+    $("subject").value = inp.subject || "";
+    $("raw").value = inp.raw || "";
+    var c = inp.citation || {};
+    $("cAuthor").value = c.author || ""; $("cYear").value = c.year || "";
+    $("cTitle").value = c.title || "";   $("cPage").value = c.page || "";
+    setSource(inp.sourceType === "book" ? "book" : "lecture");
+    updateCharNote();
+  }
+
+  function updateCharNote(){
+    var n = $("raw").value.trim().length;
+    var el = $("charNote");
+    if (!n){ el.textContent = ""; return; }
+    el.textContent = n > MAX_NOTE_CHARS
+      ? n.toLocaleString() + " chars — only the first " + MAX_NOTE_CHARS.toLocaleString() + " are sent"
+      : n.toLocaleString() + " chars";
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  var RELATION_WORD = {
+    supports:"supports", opposes:"opposes", "example-of":"is an example of",
+    refines:"refines", "presupposes":"presupposes"
+  };
+
+  function renderNote(res, inp, isExample){
+    if (!res){ $("result").innerHTML = ""; return; }
+
+    var h = '<div class="card">';
+
+    h += '<div class="notehead">';
+    if (isExample){
+      h += '<div class="banner example"><span><b>This is the example.</b> It shows what a finished note looks like. Press “New note” and paste your own.</span></div>';
+    }
+    h += '<p class="eyebrow">' + esc(inp.sourceType === "book" ? "Book extract" : "Lecture")
+       + (inp.subject ? ' · ' + esc(inp.subject) : '') + '</p>';
+    h += '<h2>' + esc(res.title || "Structured note") + '</h2>';
+    h += '<div class="notemeta">';
+    if (inp.goals) h += '<span>For: ' + esc(inp.goals) + '</span>';
+    h += '<span>' + (res.claims ? res.claims.length : 0) + ' claims</span>';
+    h += '<span>' + (res.concepts ? res.concepts.length : 0) + ' concepts</span>';
+    h += '<span>' + (res.gaps ? res.gaps.length : 0) + ' gaps</span>';
+    h += '</div></div>';
+
+    /* claims + their concepts */
+    var conceptsUsed = {};
+    if (res.claims && res.claims.length){
+      h += '<div class="sec"><h4>' + (inp.sourceType === "book" ? "Main idea, then development" : "In the order the session gave them") + '</h4>';
+      h += '<p class="secnote">Each claim carries the concepts it depends on, explained for someone who was not there.</p>';
+      res.claims.forEach(function(c, i){
+        h += '<div class="claim">';
+        h += '<span class="ctag">' + (inp.sourceType === "book" && i === 0 ? "MAIN IDEA" : "CLAIM " + (i+1)) + '</span>';
+        h += '<p class="ctext">' + esc(c.claim) + '</p>';
+        if (c.support && c.support.length){
+          h += '<ul class="sup">';
+          c.support.forEach(function(s){ h += '<li>' + esc(s) + '</li>'; });
+          h += '</ul>';
+        }
+        /* attach concepts first mentioned in this claim */
+        (res.concepts || []).forEach(function(cc){
+          if (conceptsUsed[cc.label]) return;
+          var hay = (c.claim + " " + (c.support || []).join(" ")).toLowerCase();
+          var needle = String(cc.label).toLowerCase().slice(0, 6);
+          if (needle && hay.indexOf(needle) !== -1){
+            conceptsUsed[cc.label] = true;
+            h += renderConcept(cc, res.links || []);
+          }
+        });
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+
+    /* concepts not attached to any claim */
+    var orphans = (res.concepts || []).filter(function(c){ return !conceptsUsed[c.label]; });
+    if (orphans.length){
+      h += '<div class="sec"><h4>Also named in the notes</h4>';
+      h += '<p class="secnote">Concepts that appear without attaching to a claim above.</p>';
+      orphans.forEach(function(c){ h += renderConcept(c, res.links || []); });
+      h += '</div>';
+    }
+
+    /* all links */
+    if (res.links && res.links.length){
+      h += '<div class="sec"><h4>Connections</h4>';
+      h += '<p class="secnote">Every link states a direction and its basis. These are inferences from your notes, not claims your notes make — check each one before it reaches an essay.</p>';
+      res.links.forEach(function(l){ h += renderLink(l, true); });
+      h += '</div>';
+    }
+
+    /* quotes */
+    if (res.quotes && res.quotes.length){
+      h += '<div class="sec"><h4>Quotable</h4>';
+      h += '<p class="secnote">Verbatim from your notes. Check the wording against the original before you cite it.</p>';
+      res.quotes.forEach(function(q){
+        h += '<blockquote class="q">&ldquo;' + esc(q.text) + '&rdquo;';
+        if (q.apa) h += '<span class="apa">' + esc(q.apa) + '</span>';
+        h += '</blockquote>';
+      });
+      h += '</div>';
+    }
+
+    /* gaps */
+    if (res.gaps && res.gaps.length){
+      h += '<div class="sec"><h4>What this note cannot tell you</h4>';
+      h += '<p class="secnote">Used in your notes, never explained there. This is the part a summary hides from you — you will need the reading, the slides, or a classmate.</p>';
+      res.gaps.forEach(function(g){
+        h += '<div class="gap"><span class="lbl">' + esc(g.label) + '</span>';
+        h += '<p>' + esc(g.whatNotesSay) + '</p></div>';
+      });
+      h += '</div>';
+    }
+
+    /* open questions */
+    if (res.openQuestions && res.openQuestions.length){
+      h += '<div class="sec"><h4>Open questions</h4><ul class="plain">';
+      res.openQuestions.forEach(function(q){ h += '<li>' + esc(q) + '</li>'; });
+      h += '</ul></div>';
+    }
+
+    /* segments — nothing deleted */
+    if (res.segments && res.segments.length){
+      var dropped = res.segments.filter(function(s){ return s.tier === "C"; }).length;
+      h += '<div class="sec"><details class="fold"><summary>Every segment, nothing deleted'
+         + (dropped ? ' · ' + dropped + ' demoted' : '') + '</summary>';
+      h += '<p class="secnote" style="margin-top:12px">Low-relevance material is demoted, never removed — so a wrong call costs you a scroll, not a concept.</p>';
+      res.segments.forEach(function(s){
+        h += '<div class="segrow ' + esc(s.tier) + '">';
+        h += '<span class="tierchip ' + esc(s.tier) + '">' + esc(s.tier) + '</span>';
+        h += '<div><div class="st">' + esc(s.text) + '</div><div class="sr">' + esc(s.reason) + '</div></div>';
+        h += '</div>';
+      });
+      h += '</details></div>';
+    }
+
+    h += '</div>';
+    $("result").innerHTML = h;
+  }
+
+  function renderConcept(c, links){
+    var h = '<div class="concept"><div class="top">';
+    h += '<span class="lbl">' + esc(c.label) + '</span>';
+    h += '<span class="chip kind">' + esc(c.kind === "thinker" ? "thinker" : "term") + '</span>';
+    h += c.definedInSource
+      ? '<span class="chip def">explained in your notes</span>'
+      : '<span class="chip undef">not defined in source</span>';
+    h += '</div>';
+    if (c.explanation) h += '<p>' + esc(c.explanation) + '</p>';
+    var mine = links.filter(function(l){ return l.from === c.label; }).slice(0, 2);
+    mine.forEach(function(l){ h += renderLink(l, false); });
+    return h + '</div>';
+  }
+
+  function renderLink(l, withCheck){
+    var rel = RELATION_WORD[l.relation] || String(l.relation || "relates to");
+    var h = '<div class="link"><div class="rel">';
+    h += esc(l.from) + ' <span class="arrow">' + esc(rel) + '</span> ' + esc(l.to);
+    h += '</div>';
+    if (l.basis) h += '<p class="basis">' + esc(l.basis) + '</p>';
+    if (withCheck) h += '<p class="check">Inference — your notes do not state this. Verify before it goes in an essay.</p>';
+    return h + '</div>';
+  }
+
+  /* ---------------- status ---------------- */
+
+  function setStatus(kind, text){
+    var el = $("status");
+    if (!kind){ el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.className = "status" + (kind === "think" ? " think" : kind === "bad" ? " bad" : "");
+    el.innerHTML = (kind === "think" ? '<span class="dot"></span>' : '')
+      + '<span>' + esc(text) + '</span>'
+      + (kind === "think" ? '<span class="elapsed" id="elapsed">0s</span>' : '');
+  }
+
+  function startClock(){
+    state.t0 = Date.now();
+    stopClock();
+    state.timer = setInterval(function(){
+      var el = $("elapsed");
+      if (el) el.textContent = Math.round((Date.now() - state.t0)/1000) + "s";
+    }, 1000);
+  }
+  function stopClock(){ if (state.timer){ clearInterval(state.timer); state.timer = null; } }
+
+  var ERROR_COPY = {
+    not_granted: "This page needs your permission to ask Claude. Reload and allow it, and the notes will organise themselves.",
+    sampling_disabled: "Claude is not available on this account, so the tool cannot do the judging.",
+    not_declared: "This page can no longer ask Claude.",
+    capability_disabled: "Claude is not usable in this view.",
+    capability_removed: "This viewer is too old for part of this page.",
+    rate_limited: "Too many requests for now. Wait a minute and press Organise again.",
+    session_expired: "Your session expired — sign in again, then press Organise.",
+    refused: "Claude declined to work on this input. Try rephrasing what the note is for.",
+    empty_completion: "Claude returned nothing. Try shorter notes.",
+    invalid_json: "The answer came back malformed. Press Organise again.",
+    prompt_too_large: "Those notes are too long. Split them into two notes.",
+    upstream_error: "Something went wrong on the way to Claude. Press Organise again.",
+    cancelled: "Stopped."
+  };
+
+  /* ---------------- the prompt ---------------- */
+
+  function buildPrompt(inp){
+    var raw = inp.raw.slice(0, MAX_NOTE_CHARS);
+    var c = inp.citation || {};
+    var cite = [c.author, c.year, c.title, c.page ? "p. " + c.page : ""]
+      .filter(Boolean).join(" · ") || "none given";
+
+    return [
+      "You are organising a university student's messy notes into a structured study note.",
+      "",
+      "WHAT THIS NOTE IS FOR: " + (inp.goals || "(not stated — judge relevance against the subject instead)"),
+      "SUBJECT: " + (inp.subject || "(not stated)"),
+      "SOURCE TYPE: " + (inp.sourceType === "book" ? "book extract" : "lecture"),
+      "CITATION DETAILS: " + cite,
+      "",
+      "RULES — these matter more than polish:",
+      "1. Judge relevance by MEANING against what the note is for. Never by keyword matching.",
+      "2. Never delete anything. Every segment of the input appears in `segments` with a tier and a reason. C-tier means demoted, not removed.",
+      "3. A segment naming a person or a technical term is never C-tier merely because it also contains course logistics (an exam date, 'not examinable', a room, the lecturer's commute). Content outranks logistics.",
+      "4. Never invent a claim, concept or author that is not in the notes. Explanations must be grounded in what the notes actually say.",
+      "5. Explain every concept for a reader who missed the session entirely. If the notes use a term without defining it, set definedInSource false, explain only what the notes do give, and add it to `gaps`.",
+      "6. Every link must state a DIRECTION: supports, opposes, refines, example-of, or presupposes. Never propose a link whose only basis is that two words appear near each other. If you cannot name a real relation, omit the link. Fewer good links beat many weak ones — at most 8.",
+      "7. Quotes must be verbatim substrings of the notes. If nothing is quoted in the notes, return an empty array.",
+      "8. Length follows the need to explain. Do not truncate an explanation to save space.",
+      "",
+      "Reply with ONLY a JSON object of this exact shape:",
+      '{"title":string,"claims":[{"claim":string,"support":[string]}],"concepts":[{"label":string,"kind":"thinker"|"term","definedInSource":boolean,"explanation":string}],"links":[{"from":string,"to":string,"relation":"supports"|"opposes"|"refines"|"example-of"|"presupposes","basis":string}],"quotes":[{"text":string,"apa":string}],"gaps":[{"label":string,"whatNotesSay":string}],"openQuestions":[string],"segments":[{"text":string,"tier":"A"|"B"|"C","reason":string}]}',
+      "",
+      "`apa` is an APA reference built from the citation details above, plus the in-text form in brackets. If no citation details were given, use \"no citation details given\".",
+      "For a book extract, order `claims` with the main idea first. For a lecture, keep the order the notes were written in.",
+      "",
+      "THE NOTES:",
+      raw
+    ].join("\n");
+  }
+
+  /* ---------------- run ---------------- */
+
+  async function run(){
+    var inp = readForm();
+    if (!inp.raw){
+      setStatus("bad", "Paste some notes first.");
+      $("raw").focus();
+      return;
+    }
+    if (!state.sample){
+      setStatus("bad", "This page cannot reach Claude from here, so it cannot organise notes.");
+      return;
+    }
+
+    state.ctl = new AbortController();
+    $("btnRun").disabled = true;
+    $("btnStop").hidden = false;
+    setStatus("think", "Claude is reading your notes, judging what matters, and explaining the concepts.");
+    startClock();
+
+    try {
+      var res = await state.sample.json(buildPrompt(inp), {
+        signal: state.ctl.signal,
+        modelTier: "default",
+        cache: { gcTime: 86400000 }
+      });
+      if (!res || !Array.isArray(res.segments)) throw { code:"invalid_json", message:"missing fields" };
+
+      state.showingExample = false;
+      state.current = { id: state.current && !state.current.isExample ? state.current.id : null,
+                        title: res.title || "Untitled note", input: inp, result: res };
+      renderNote(res, inp, false);
+      setStatus(null);
+      await saveCurrent();
+    } catch (e){
+      var code = (e && e.code) || "upstream_error";
+      if (code === "cancelled") setStatus(null);
+      else setStatus("bad", ERROR_COPY[code] || ERROR_COPY.upstream_error);
+    } finally {
+      stopClock();
+      $("btnRun").disabled = false;
+      $("btnStop").hidden = true;
+      state.ctl = null;
+    }
+  }
+
+  /* ---------------- library (db) ---------------- */
+
+  function libPath(){ return "data/users/" + state.uid; }
+
+  async function saveCurrent(){
+    if (!state.db || !state.uid || !state.current) return;
+    try {
+      var ref = state.current.id
+        ? state.db.collection(libPath()).doc(state.current.id)
+        : state.db.collection(libPath()).doc();
+      state.current.id = ref.id;
+      await ref.set({
+        title: state.current.title,
+        subject: state.current.input.subject || "",
+        goals: state.current.input.goals || "",
+        sourceType: state.current.input.sourceType,
+        citation: state.current.input.citation,
+        raw: state.current.input.raw.slice(0, 40000),
+        result: state.current.result,
+        updatedAt: new Date().toISOString()
+      });
+      $("btnDelete").hidden = false;
+    } catch (e){
+      var msg = e && e.code === "quota_exceeded"
+        ? "Your library is full — delete a note to save new ones."
+        : "The note is on screen but could not be saved to your library.";
+      setStatus("bad", msg);
+    }
+  }
+
+  function renderLibrary(){
+    var list = $("libList"), rows = state.notes;
+    $("libCount").textContent = rows.length ? String(rows.length) : "";
+    $("libEmpty").hidden = rows.length > 0;
+    list.innerHTML = "";
+    rows.forEach(function(r){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "libitem";
+      b.setAttribute("aria-current", String(state.current && state.current.id === r.id));
+      var d = r.updatedAt ? new Date(r.updatedAt) : null;
+      b.innerHTML = '<span class="t">' + esc(r.title || "Untitled") + '</span>'
+        + '<span class="s">' + esc(r.subject || (r.sourceType === "book" ? "book extract" : "lecture"))
+        + (d ? ' · ' + d.toLocaleDateString(undefined,{day:"numeric",month:"short"}) : '') + '</span>';
+      b.addEventListener("click", function(){ openNote(r); });
+      list.appendChild(b);
+    });
+  }
+
+  function openNote(r){
+    state.showingExample = false;
+    state.current = {
+      id: r.id, title: r.title,
+      input: { goals:r.goals, subject:r.subject, sourceType:r.sourceType, raw:r.raw, citation:r.citation || {} },
+      result: r.result
+    };
+    fillForm(state.current.input);
+    renderNote(r.result, state.current.input, false);
+    setStatus(null);
+    $("btnDelete").hidden = false;
+    renderLibrary();
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  async function deleteCurrent(){
+    if (!state.db || !state.uid || !state.current || !state.current.id) return;
+    try { await state.db.collection(libPath()).doc(state.current.id).delete(); } catch (e){}
+    newNote();
+  }
+
+  function newNote(){
+    state.current = null;
+    state.showingExample = false;
+    fillForm({ goals:"", subject:"", sourceType:"lecture", raw:"", citation:{} });
+    $("result").innerHTML = '<div class="card"><div class="empty-main">'
+      + '<h2>Paste the notes</h2>'
+      + '<p>Say what the note is for, paste what you wrote, and Claude sorts it by meaning — keeping everything, explaining the concepts, and naming what your notes never told you.</p>'
+      + '</div></div>';
+    setStatus(null);
+    $("btnDelete").hidden = true;
+    renderLibrary();
+    $("goals").focus();
+  }
+
+  function loadExample(){
+    state.current = { id:null, isExample:true, title:EXAMPLE_RESULT.title, input:EXAMPLE_INPUT, result:EXAMPLE_RESULT };
+    state.showingExample = true;
+    fillForm(EXAMPLE_INPUT);
+    renderNote(EXAMPLE_RESULT, EXAMPLE_INPUT, true);
+    setStatus(null);
+    $("btnDelete").hidden = true;
+    renderLibrary();
+  }
+
+  /* ---------------- wiring ---------------- */
+
+  $("tLecture").addEventListener("click", function(){ setSource("lecture"); });
+  $("tBook").addEventListener("click", function(){ setSource("book"); });
+  $("btnRun").addEventListener("click", run);
+  $("btnStop").addEventListener("click", function(){ if (state.ctl) state.ctl.abort(); });
+  $("btnNew").addEventListener("click", newNote);
+  $("btnSample").addEventListener("click", loadExample);
+  $("btnDelete").addEventListener("click", deleteCurrent);
+  $("raw").addEventListener("input", updateCharNote);
+
+  /* at rest: the example, plainly marked */
+  loadExample();
+
+  /* capabilities resolve later — light up when they do */
+  (async function(){
+    if (!window.claude || typeof window.claude.use !== "function") return;
+
+    try { state.sample = await window.claude.use("sample"); } catch (e){ state.sample = null; }
+    if (!state.sample){
+      $("btnRun").disabled = true;
+      setStatus("bad", "This page cannot reach Claude from here — open it on claude.ai to organise your own notes. The example below still shows what it produces.");
+    }
+
+    var user = null;
+    try { user = await window.claude.use("user"); } catch (e){}
+    try { state.db = await window.claude.use("db"); } catch (e){}
+    if (!user || !state.db) return;
+    try { state.uid = await user.id(); } catch (e){ state.uid = null; }
+    if (!state.uid) return;
+
+    try {
+      state.db.collection(libPath()).orderBy("updatedAt","desc").limit(100)
+        .onSnapshot(function(snap){
+          state.notes = snap.docs.map(function(d){
+            var o = d.data() || {}; o.id = d.id; return o;
+          });
+          renderLibrary();
+        }, function(){ /* library unavailable; the tool still works */ });
+    } catch (e){}
+  })();
+})();
+</script>
+
+</body></html>
